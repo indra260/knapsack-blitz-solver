@@ -18,16 +18,23 @@ cheapest exact method for its shape:
 
 - everything usable fits: plain C-level sums;
 - small capacity: DP over capacities packed into one big integer
-  (SWAR fields with a guard bit), so each item transition is a broadcast
-  add, a shift and a fieldwise maximum in C big-integer code instead of
-  a Python loop over capacities; many items at a tiny capacity are first
-  grouped by weight, keeping only the best few per weight;
+  (SWAR fields with a guard bit, laid out in reverse so transitions
+  shift right and never need masking), so each item transition is a
+  broadcast add, a shift and a fieldwise maximum in C big-integer code
+  instead of a Python loop over capacities; the fractional-knapsack
+  bound caps how wide those fields need to be, and many items at a
+  tiny capacity are first grouped by weight, keeping only the best
+  few per weight;
 - small total value: the same packing over values in 64-bit complement
-  fields, or one bounded transition per value class evaluated with a
+  fields, with the value axis itself cut at the fractional bound, or
+  one bounded transition per value class evaluated with a
   divide-and-conquer optimisation when there are few distinct values;
 - few items with huge numbers: branch and bound by value density with a
-  fractional bound when densities are dispersed, falling back to meet in
-  the middle with Pareto pruning when they are near-equal.
+  fractional bound whenever densities are dispersed at all (even the
+  near-equal densities of a value-proportional case usually finish far
+  cheaper than meet in the middle), falling back to a packed-integer
+  meet in the middle with Pareto pruning when densities are equal or
+  the node budget runs out.
 
 The solver was validated locally against brute force on thousands of
 random small cases across all regimes and benchmarked on simulations of
